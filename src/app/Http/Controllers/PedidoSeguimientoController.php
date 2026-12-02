@@ -17,6 +17,18 @@ class PedidoSeguimientoController extends Controller
         return view('pedidos.seguimiento', compact('pedido'));
     }
 
+    // Consulta el estado actual del pedido para actualizar el QR.
+    public function estado(string $token)
+    {
+        $pedido = Pedido::where('seguimiento_token', $token)
+            ->firstOrFail();
+
+        return response()->json([
+            'estado' => $pedido->estado,
+            'actualizado' => $pedido->updated_at?->toISOString(),
+        ]);
+    }
+
     public function asociarCliente(Request $request, string $token)
     {
         $pedido = Pedido::where('seguimiento_token', $token)->firstOrFail();
@@ -45,6 +57,7 @@ class PedidoSeguimientoController extends Controller
 
         $pedido->update(['cliente_id' => $cliente->id]);
 
-        return redirect()->route('pedidos.seguimiento', $token)->with('status', 'Datos asociados correctamente.');
+        return redirect()->route('pedidos.seguimiento', $token)
+            ->with('status', 'Datos asociados correctamente.');
     }
 }

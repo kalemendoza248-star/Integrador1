@@ -39,13 +39,13 @@ class DetallePedido extends Model
 	];
 
 	protected $fillable = [
-		'pedido_id',
-		'productoDesc',
-		'cantidad',
-		'precio_unitario',
-		'subtotal',
-		'instrucciones_especiales'
-	];
+    'pedido_id',
+    'detalleProducto',
+    'cantidad',
+    'precio_unitario',
+    'subtotal',
+    'instrucciones_especiales'
+];
 
 	public function pedido()
 	{

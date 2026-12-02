@@ -138,12 +138,11 @@ class CajaController extends Controller
             }
 
             return [
-                'detalleProducto' => $descripcion,
-                'productoDesc' => $descripcion,
-                'cantidad' => $item['cantidad'],
-                'precio_unitario' => $item['precio_unitario'],
-                'instrucciones_especiales' => $item['instrucciones_especiales'] ?? null,
-            ];
+    'detalleProducto' => $descripcion,
+    'cantidad' => $item['cantidad'],
+    'precio_unitario' => $item['precio_unitario'],
+    'instrucciones_especiales' => $item['instrucciones_especiales'] ?? null,
+];
         }, $data['items']);
 
         $pedido = $this->registrarPedido($data, $trabajador);
@@ -164,27 +163,26 @@ class CajaController extends Controller
                 ?? (string) ((int) Pedido::withTrashed()->lockForUpdate()->max(DB::raw('CAST(codigo_pedido AS UNSIGNED)')) + 1);
 
             $total = collect($data['items'])->sum(fn($i) => $i['cantidad'] * $i['precio_unitario']);
+$pedido = Pedido::create([
+    'local_id'                    => $trabajador->local_id,
+    'cliente_id'                  => $data['cliente_id'] ?? null,
+    'trabajador_caja_id'          => $trabajador->id,
+    'codigo_pedido'               => $codigo,
+    'codigo_qr'                   => $trabajador->local_id . '-' . $codigo,
+    'seguimiento_token'           => \Illuminate\Support\Str::random(40),
+    'fecha_expira_qr'             => now()->addHour(),
+    'tipo'                        => $data['tipo'],
+    'estado'                      => 'REGISTRADO',
+    'fecha_pedido'                => now(),
+    'tiempo_preparacion_estimado' => 20,
+    'total'                       => $total,
+    'notas'                       => $data['notas'] ?? null,
+]);
 
-            $pedido = Pedido::create([
-                'local_id'                    => $trabajador->local_id,
-                'cliente_id'                  => $data['cliente_id'] ?? null,
-                'trabajador_caja_id'          => $trabajador->id,
-                'codigo_pedido'               => $codigo,
-                'codigo_qr'                   => $trabajador->local_id . '-' . $codigo, // QR de seguimiento (no secreto)
-                'seguimiento_token'           => \Illuminate\Support\Str::random(40), // token único para seguimiento de pedidos
-                'fecha_expira_qr'             => now()->addHour(),
-                'tipo'                        => $data['tipo'],
-                'estado'                      => 'REGISTRADO',
-                'fecha_pedido'                => now(),
-                'tiempo_preparacion_estimado' => 20,
-                'total'                       => $total,
-                'notas'                       => $data['notas'] ?? null,
-            ]);
-
-            foreach ($data['items'] as $item) {
+                        foreach ($data['items'] as $item) {
                 DetallePedido::create([
                     'pedido_id'     => $pedido->id,
-                    'productoDesc' => $item['productoDesc'],
+                    'detalleProducto' => $item['detalleProducto'],
                     'cantidad'      => $item['cantidad'],
                     'precio_unitario' => $item['precio_unitario'],
                     'subtotal'      => $item['cantidad'] * $item['precio_unitario'],
@@ -215,7 +213,7 @@ class CajaController extends Controller
              * El QR se guarda en storage/app/public/qr/{pedido_id}.svg y se almacena la URL pública en el campo imagen_qr del pedido.
              * El token de seguimiento es único y se genera al crear el pedido
              */
-            $urlSeguimiento = $this->urlPublica('pedidos/seguimiento/' . $pedido->seguimiento_token);
+            $urlSeguimiento = $this->urlPublica('mi-pedido/' . $pedido->seguimiento_token);
             $ruta = "qr/{$pedido->id}.svg";
             Storage::disk('public')->put($ruta, (new QRCode(new QROptions(['outputBase64' => false])))->render($urlSeguimiento));
             $pedido->update(['imagen_qr' => 'storage/' . $ruta]);

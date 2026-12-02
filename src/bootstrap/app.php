@@ -23,6 +23,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.local' => \App\Http\Middleware\ApiTokenLocal::class,
             'form.access' => \App\Http\Middleware\AutorizaFormulario::class,
         ]);
+        $middleware->redirectUsersTo(function (Request $request) {
+    $rol = $request->user()?->trabajador?->rol;
+
+    return match ($rol) {
+        'CAJA' => route('caja.index'),
+        'COCINA' => route('cocina.index'),
+        'DESPACHO' => route('despacho.index'),
+        default => route('dashboard'),
+    };
+});
         //
     })
     ->withExceptions(function (Exceptions $exceptions) {
