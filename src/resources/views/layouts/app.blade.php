@@ -38,7 +38,7 @@
                             @php($menuRoute = \App\View\Components\AppLayout::resolveMenuUrl($menuItem->controller ?? null, $menuItem->formulario ?? null))
                             @if ($menuRoute !== '#')
                                 <a href="{{ $menuRoute }}" class="app-nav__link {{ request()->fullUrlIs($menuRoute . '*') ? 'is-active' : '' }}">
-                                    {{ $menuItem->formulario ?? 'Formulario' }}
+                                    {{ config('menu.etiquetas.' . ($menuItem->formulario ?? ''), $menuItem->formulario ?? 'Formulario') }}
                                 </a>
                             @endif
                         @endforeach
@@ -83,7 +83,7 @@
                         @php($menuRoute = \App\View\Components\AppLayout::resolveMenuUrl($menuItem->controller ?? null, $menuItem->formulario ?? null))
                         @if ($menuRoute !== '#')
                             <a href="{{ $menuRoute }}" class="app-nav__link {{ request()->fullUrlIs($menuRoute . '*') ? 'is-active' : '' }}">
-                                {{ $menuItem->formulario ?? 'Formulario' }}
+                                {{ config('menu.etiquetas.' . ($menuItem->formulario ?? ''), $menuItem->formulario ?? 'Formulario') }}
                             </a>
                         @endif
                     @endforeach

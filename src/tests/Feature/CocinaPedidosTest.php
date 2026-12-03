@@ -7,12 +7,12 @@ use App\Models\Pedido;
 use App\Models\Restaurante;
 use App\Models\Trabajadore;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class CocinaPedidosTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     public function test_cocina_muestra_la_cola_y_solo_permite_avanzar_al_siguiente_estado(): void
     {
@@ -34,7 +34,7 @@ class CocinaPedidosTest extends TestCase
 
         $this->actingAs($user)->get('/cocina')
             ->assertOk()
-            ->assertSeeInOrder(['#PREP', '#OLD', '#NEW']);
+            ->assertSeeInOrder(['#OLD', '#NEW', '#PREP']);
 
         $this->patch("/cocina/{$registradoAntiguo->id}/estado", ['estado' => 'LISTO'])->assertUnprocessable();
         $this->patch("/cocina/{$registradoAntiguo->id}/estado", ['estado' => 'PREPARANDO'])->assertRedirect('/cocina');

@@ -8,12 +8,12 @@ use App\Models\Pedido;
 use App\Models\Restaurante;
 use App\Models\Trabajadore;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class CajaDetalleModalTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     public function test_caja_form_uses_backend_generated_qr_url_instead_of_qrserver(): void
     {
@@ -43,6 +43,7 @@ class CajaDetalleModalTest extends TestCase
                 ],
             ],
             'trabajador' => $trabajador,
+            'siguienteTicket' => 1,
             'estado' => null,
         ])->render();
 
@@ -123,11 +124,9 @@ class CajaDetalleModalTest extends TestCase
         ]);
 
         $response = $this
-            ->withServerVariables(['HTTP_HOST' => '192.168.1.18:8282'])
             ->withHeader('Accept', 'application/json')
             ->actingAs($user)
-            ->post('/caja', [
-                'codigo_pedido' => 'QR-TEST-001',
+            ->post('http://192.168.1.18:8282/caja', [
                 'tipo' => 'PRESENCIAL',
                 'items' => [
                     ['productoDesc' => 'Pollo', 'cantidad' => 1, 'precio_unitario' => 25],

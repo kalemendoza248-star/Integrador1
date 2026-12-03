@@ -20,10 +20,16 @@ class PasswordController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
+        $eraInicial = (bool) $request->user()->must_change_password;
+
         $request->user()->update([
             'password' => Hash::make($validated['password']),
             'must_change_password' => false,
         ]);
+
+        if ($eraInicial && ($ruta = \App\Support\InicioPorRol::ruta($request->user()->trabajador))) {
+            return redirect()->route($ruta)->with('status', 'Contraseña actualizada.');
+        }
 
         return back()->with('status', 'password-updated');
     }

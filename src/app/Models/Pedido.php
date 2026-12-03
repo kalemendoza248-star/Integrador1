@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\Concerns\FiltraPorAcceso;
+use App\Models\PushSubscription;
 
 /**
  * Class Pedido
@@ -56,6 +57,8 @@ class Pedido extends Model
 		'trabajador_caja_id' => 'int',
 		'fecha_expira_qr' => 'datetime',
 		'fecha_pedido' => 'datetime',
+		'fecha_operativa' => 'date',
+		'fecha_notificacion_cliente' => 'datetime',
 		'tiempo_preparacion_estimado' => 'int',
 		'tiempo_preparacion_real' => 'int',
 		'total' => 'float'
@@ -72,12 +75,36 @@ class Pedido extends Model
 		'tipo',
 		'estado',
 		'fecha_pedido',
+		'fecha_operativa',
+		'fecha_notificacion_cliente',
 		'tiempo_preparacion_estimado',
 		'tiempo_preparacion_real',
 		'total',
 		'notas',
 		'seguimiento_token',
 	];
+
+	protected static function booted(): void
+	{
+		// El día operativo (para numerar los tickets desde 1 cada día) sale de la fecha del pedido.
+		static::creating(function (Pedido $pedido) {
+			if (empty($pedido->fecha_operativa)) {
+				$pedido->fecha_operativa = ($pedido->fecha_pedido ?? now())->toDateString();
+			}
+		});
+	}
+
+	/** Siguiente número de ticket del local para el día de hoy (1, 2, 3...). */
+	public static function siguienteCodigo(int $localId): string
+	{
+		$max = static::withTrashed()
+			->where('local_id', $localId)
+			->whereDate('fecha_operativa', today())
+			->whereRaw("codigo_pedido REGEXP '^[0-9]+$'")
+			->max(\DB::raw('CAST(codigo_pedido AS UNSIGNED)'));
+
+		return (string) (((int) $max) + 1);
+	}
 
 	public function scopeEnAlcanceDe(Builder $query, Trabajadore $trabajador): Builder
 	{
@@ -91,11 +118,11 @@ class Pedido extends Model
 			return $query->whereRaw('1 = 0');
 		}
 
-		return $query->whereHas('locale', fn (Builder $locales) => $locales
+		return $query->whereHas('locale', fn(Builder $locales) => $locales
 			->where('restaurante_id', $trabajador->restaurante_id)
 			->when(
 				$rol !== 'ADMIN' && $trabajador->local_id !== null,
-				fn (Builder $locales) => $locales->whereKey($trabajador->local_id)
+				fn(Builder $locales) => $locales->whereKey($trabajador->local_id)
 			));
 	}
 
@@ -122,6 +149,11 @@ class Pedido extends Model
 	public function historial_estados()
 	{
 		return $this->hasMany(HistorialEstado::class);
+	}
+
+	public function pushSubscriptions()
+	{
+		return $this->hasMany(PushSubscription::class, 'pedido_id');
 	}
 
 	public function notificaciones()

@@ -11,10 +11,15 @@
 
             <div class="worker-heading">
                 <div>
-                    <h1>Locales</h1>
-                    <p>Administra los locales por empresa.</p>
+                    <h1>{{ $selectedRestauranteNombre ? 'Locales de ' . $selectedRestauranteNombre : 'Locales' }}</h1>
+                    <p>Administra los locales por empresa.
+                        @if ($selectedRestauranteNombre)
+                            <a href="{{ route('restaurantes.index') }}">&larr; Todas las empresas</a> ·
+                            <a href="{{ route('dashboard.empresa', $selectedRestauranteId) }}">Ver dashboard de la empresa</a>
+                        @endif
+                    </p>
                 </div>
-                <a href="{{ route('locales.create') }}" class="worker-button">+ Nuevo local</a>
+                <a href="{{ route('locales.create', array_filter(['restaurante_id' => $selectedRestauranteId])) }}" class="worker-button">+ Nuevo local</a>
             </div>
 
             <form method="GET" action="{{ route('locales.index') }}" class="worker-filter">
@@ -51,16 +56,21 @@
                         <div>
                             <div class="worker-name">{{ $local->nombre }}</div>
                             <div class="worker-detail">{{ $local->direccion ?: 'Sin dirección' }}</div>
+                            <div class="worker-detail" style="margin-top:4px;font-weight:700">
+                                <a href="{{ route('dashboard.local', $local) }}" style="color:#b45309">Dashboard</a> ·
+                                <a href="{{ route('trabajadores.index', ['local_id' => $local->id]) }}" style="color:#b45309">Personal</a>
+                            </div>
                         </div>
                         <div class="worker-detail">{{ $local->restaurante?->nombre ?? '—' }}</div>
                         <div>
                             <div class="worker-detail">Código: {{ $local->codigo ?: '—' }}</div>
                             @if ($local->api_token)
-                                <div class="worker-detail" style="font-family:monospace;font-size:10px;word-break:break-all;">
-                                    Token: {{ $local->api_token }}
-                                </div>
+                                <details class="worker-detail" style="margin-top:2px">
+                                    <summary style="cursor:pointer;color:#b45309;font-weight:700">Token POS (mostrar)</summary>
+                                    <div style="font-family:monospace;font-size:10px;word-break:break-all;margin-top:4px">{{ $local->api_token }}</div>
+                                </details>
                             @else
-                                <div class="worker-detail" style="color:#999;">Token: no generado</div>
+                                <div class="worker-detail" style="color:#999;">Token POS: no generado</div>
                             @endif
                         </div>
                         <span class="worker-status {{ $local->estado !== 'ACTIVO' ? 'worker-status--off' : '' }}">

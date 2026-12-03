@@ -177,6 +177,26 @@
 .despacho-page .cocina-card__body ul { gap: 4px; margin-top: 8px; }
 .despacho-page .cocina-card__body li { padding: 0; border: 0; font-size: 13px; }
 .despacho-page .cocina-card__action { padding: 0; border: 0; }
+.despacho-page .cocina-card__action p {
+    margin: 0;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--theme-bg);
+    color: var(--theme-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.despacho-page .cocina-card__action button {
+    width: 100%;
+    min-height: 46px;
+    font-weight: 700;
+}
+
+.despacho-page .cocina-card__action button:focus-visible {
+    outline: 3px solid var(--theme-info);
+    outline-offset: 3px;
+}
 .despacho-page .cocina-card--ready { background: #F7FCFA; }
 .despacho-page .cocina-card--ready .cocina-card__header time { color: var(--theme-success); background: var(--theme-success-soft); }
 

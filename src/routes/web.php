@@ -15,18 +15,32 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
+// Rompe el bucle "Forbidden": si hay una sesión de un usuario sin pantalla asignada, se cierra y vuelve al login.
+Route::get('/sesion/cerrar', function (\Illuminate\Http\Request $request) {
+    \Illuminate\Support\Facades\Auth::guard('web')->logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login')->withErrors(['email' => 'Este usuario no tiene acceso a la aplicación web. Consulta con tu administrador.']);
+})->name('logout.forzado');
+
 Route::get('mi-pedido/{token}', [\App\Http\Controllers\PedidoSeguimientoController::class, 'show'])
     ->name('pedidos.seguimiento');
 
 Route::get('mi-pedido/{token}/estado', [\App\Http\Controllers\PedidoSeguimientoController::class, 'estado'])
     ->name('pedidos.seguimiento.estado');
 
+Route::post('mi-pedido/{token}/suscripcion', [PedidoSeguimientoController::class, 'registrarSuscripcion'])
+    ->name('pedidos.suscripcion');
+
 Route::post('mi-pedido/{token}/asociar-cliente', [\App\Http\Controllers\PedidoSeguimientoController::class, 'asociarCliente'])
     ->name('pedidos.asociar-cliente');
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified', 'form.access:Dashboard'])->name('dashboard');
+Route::middleware(['auth', 'verified', 'form.access:Dashboard'])->group(function () {
+    Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/empresa/{restaurante}', [\App\Http\Controllers\DashboardController::class, 'empresa'])->name('dashboard.empresa');
+    Route::get('/dashboard/local/{local}', [\App\Http\Controllers\DashboardController::class, 'local'])->name('dashboard.local');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -68,6 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('form.access:Pedidos Despacho')->group(function () {
         Route::get('despacho', [DespachoController::class, 'index'])->name('despacho.index');
         Route::patch('despacho/{pedido}/estado', [DespachoController::class, 'cambiarEstado'])->name('despacho.estado');
+        Route::post('despacho/{pedido}/notificar', [DespachoController::class, 'notificarCliente'])->name('despacho.notificar');
     });
 
     Route::middleware('form.access:Clientes')->group(function () {

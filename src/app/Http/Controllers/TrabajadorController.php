@@ -19,7 +19,8 @@ class TrabajadorController extends Controller
             ->delUsuario() // adicionado para poder ver solo regstros de trabajadores que tienen usuario en su local y restaurante asignado, si el usuario es superadmin no filtra nada
             ->when($trabajador?->rol !== 'SUPER_ADMIN', fn($query) => $query->whereNotIn('rol', ['SUPER_ADMIN', 'ADMIN']))
             ->when(request('trabajador'), fn($query, $value) => $query->whereHas('user', fn($user) => $user->where('name', 'like', "%{$value}%")->orWhere('email', 'like', "%{$value}%")))
-            // ->when(request('restaurante_id'), fn($query, $value) => $query->where('restaurante_id', $value)) ->when(request('local_id'), fn($query, $value) => $query->where('local_id', $value))
+            ->when((int) request('restaurante_id'), fn($query, $value) => $query->where('restaurante_id', $value))
+            ->when((int) request('local_id'), fn($query, $value) => $query->where('local_id', $value))
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
@@ -33,15 +34,27 @@ class TrabajadorController extends Controller
         $locales      = Locale::delUsuario(['restaurante_id' => 'restaurante_id', 'id' => 'local_id'])
             ->orderBy('nombre')->get(['id', 'nombre', 'restaurante_id']);
 
-        return view('trabajadores.index', compact('trabajadores', 'restaurantes', 'roles', 'locales'));
+        $localFiltrado = (int) request('local_id') ? $locales->firstWhere('id', (int) request('local_id')) : null;
+
+        return view('trabajadores.index', compact('trabajadores', 'restaurantes', 'roles', 'locales', 'localFiltrado'));
     }
 
     public function create()
     {
         $actor = auth()->user()?->trabajador;
 
+        // Desde un local: "+ Nuevo trabajador" llega con el local ya elegido.
+        $nuevo = new Trabajador;
+        if ($localId = (int) request('local_id')) {
+            $local = Locale::delUsuario(['restaurante_id' => 'restaurante_id', 'id' => 'local_id'])->find($localId);
+            if ($local) {
+                $nuevo->local_id = $local->id;
+                $nuevo->restaurante_id = $local->restaurante_id;
+            }
+        }
+
         return view('trabajadores.form', [
-            'trabajador' => new Trabajador,
+            'trabajador' => $nuevo,
             'restaurantes' => Restaurante::delUsuario(['id' => 'restaurante_id'])
                 ->orderBy('nombre')
                 ->get(['id', 'nombre']),
@@ -84,7 +97,7 @@ class TrabajadorController extends Controller
             'name'           => 'required|string|max:255',
             'email'          => 'required|email|unique:users,email',
             'restaurante_id' => 'required|exists:restaurantes,id',
-            'local_id'       => 'nullable|exists:locales,id',
+            'local_id'       => 'required_unless:rol,ADMIN,SUPER_ADMIN|nullable|exists:locales,id',
             'rol'            => ['required', Rule::in($this->rolesAsignables($actor))],
             'puesto'         => 'nullable|string|max:100',
             'telefono'       => 'nullable|string|max:20',
@@ -136,7 +149,7 @@ class TrabajadorController extends Controller
             'name'           => 'required|string|max:255',
             'email'          => 'required|email|unique:users,email,' . $trabajador->user_id,
             'restaurante_id' => 'required|exists:restaurantes,id',
-            'local_id'       => 'nullable|exists:locales,id',
+            'local_id'       => 'required_unless:rol,ADMIN,SUPER_ADMIN|nullable|exists:locales,id',
             'rol'            => ['required', Rule::in($this->rolesAsignables($actor))],
             'puesto'         => 'nullable|string|max:100',
             'telefono'       => 'nullable|string|max:20',

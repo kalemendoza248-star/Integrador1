@@ -32,7 +32,7 @@ class PosPedidoController extends CajaController
         abort_unless($trabajador, 403, 'No autorizado para este local.');
 
         $data = $request->validate([
-            'codigo_pedido'    => 'required|string|max:20|unique:pedidos,codigo_pedido',
+            'codigo_pedido'    => ['nullable', 'string', 'max:20', Rule::unique('pedidos', 'codigo_pedido')->where('local_id', $local->id)->where('fecha_operativa', today()->toDateString())],
             'tipo'             => ['required', Rule::in(['PRESENCIAL', 'PARA_LLEVAR'])],
             'cliente_id'       => 'nullable|exists:clientes,id',
             'notas'            => 'nullable|string|max:500',
@@ -72,6 +72,7 @@ class PosPedidoController extends CajaController
         // Buscar por local + codigo_pedido (el "número único" del local, no el id del servicio)
         $pedido = Pedido::where('local_id', $local->id)
             ->where('codigo_pedido', $codigoPedido)
+            ->orderByDesc('fecha_pedido')
             ->firstOrFail();
 
         // Validar permiso de transición con el módulo 'pos'

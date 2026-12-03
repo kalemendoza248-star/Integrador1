@@ -7,10 +7,15 @@
 
             <div class="worker-heading">
                 <div>
-                    <h1>Gestion de perfiles</h1>
-                    <p>Administra el personal y sus accesos al sistema.</p>
+                    <h1>{{ $localFiltrado ? 'Personal de ' . $localFiltrado->nombre : 'Gestion de perfiles' }}</h1>
+                    <p>Administra el personal y sus accesos al sistema.
+                        @if ($localFiltrado)
+                            <a href="{{ route('dashboard.local', $localFiltrado->id) }}">Ver dashboard del local</a> ·
+                            <a href="{{ route('trabajadores.index') }}">Ver todo el personal</a>
+                        @endif
+                    </p>
                 </div>
-                <a href="{{ route('trabajadores.create') }}" class="worker-button">+ Nuevo trabajador</a>
+                <a href="{{ route('trabajadores.create', array_filter(['local_id' => $localFiltrado?->id])) }}" class="worker-button">+ Nuevo trabajador</a>
             </div>
 
             <form method="GET" action="{{ route('trabajadores.index') }}" class="worker-filter">

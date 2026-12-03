@@ -12,6 +12,7 @@ class RestauranteController extends Controller
     {
         $restaurantes = Restaurante::query()
             ->delUsuario(['id' => 'restaurante_id'])
+            ->withCount('locales')
             ->when(request('restaurante'), fn($q, $v) => $q->where('nombre', 'like', "%{$v}%"))
             ->when(request('estado'), fn($q, $v) => $q->where('estado', $v))
             ->latest('id')

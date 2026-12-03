@@ -34,6 +34,10 @@
                         <div>
                             <div class="worker-name">{{ $restaurante->nombre }}</div>
                             <div class="worker-detail">{{ $restaurante->email ?: 'Sin correo' }}</div>
+                            <div class="worker-detail" style="margin-top:4px;font-weight:700">
+                                <a href="{{ route('locales.index', ['restaurante_id' => $restaurante->id]) }}" style="color:#b45309">Ver locales ({{ $restaurante->locales_count }})</a> ·
+                                <a href="{{ route('dashboard.empresa', $restaurante) }}" style="color:#b45309">Dashboard</a>
+                            </div>
                         </div>
                         <div class="worker-detail">{{ $restaurante->telefono ?: '—' }}</div>
                         <div class="worker-detail">{{ $restaurante->plan }}</div>

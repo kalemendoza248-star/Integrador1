@@ -117,3 +117,17 @@ exportacion_proyecto.txt
 !src/public/themes/peketienda/images/**/*.gif
 !src/public/themes/peketienda/images/**/*.svg
 !src/public/themes/peketienda/images/**/*.ico
+
+# Archivos accidentales, respaldos y secretos locales
+*.bak
+cookies.txt
+respaldo_*
+cambios_locales_*.patch
+/seguimiento_token*
+/toArray*
+/$data*
+/'*
+/estado
+/id)
+/pushSubscriptions
+/env(*

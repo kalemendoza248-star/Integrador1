@@ -30,7 +30,7 @@ class LocaleController extends Controller
     public function create()
     {
         return view('locales.form', [
-            'local'        => new Locale(['estado' => 'ACTIVO']),
+            'local'        => new Locale(['estado' => 'ACTIVO', 'restaurante_id' => request('restaurante_id')]),
             'restaurantes' => Restaurante::delUsuario(['id' => 'restaurante_id'])
                 ->orderBy('nombre')->get(['id', 'nombre']),
         ]);

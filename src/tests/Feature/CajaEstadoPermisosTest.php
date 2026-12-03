@@ -7,12 +7,12 @@ use App\Models\Pedido;
 use App\Models\Restaurante;
 use App\Models\Trabajadore;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class CajaEstadoPermisosTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     public function test_caja_role_cannot_change_to_restricted_states_and_cannot_change_finalized_orders(): void
     {

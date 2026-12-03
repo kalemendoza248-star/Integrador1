@@ -15,7 +15,7 @@
             cajaStoreUrl: '{{ route('caja.store') }}',
             cajaEstadoUrlTpl: '{{ route('caja.estado', ['pedido' => '__ID__']) }}',
             csrf: '{{ csrf_token() }}',
-            nextOrderNumber: {{ ($metricas['total'] ?? 0) + 1045 }}
+            nextOrderNumber: {{ (int) $siguienteTicket }}
          })"
          x-init="init()">
 
@@ -34,21 +34,21 @@
                         </span>
                     </div>
                     <h2 class="text-headline-sm font-headline-sm text-on-surface mt-xs">Historial de Pedidos</h2>
-                    <p class="text-body-md font-body-md text-on-surface-variant">Consulta y gestiona las transacciones del turno.</p>
+                    <p class="text-body-md font-body-md text-on-surface-variant">El ticket empieza en 1 cada día y sube solo con cada pedido nuevo.</p>
                 </div>
 
                 <div class="caja-summary__meta">
                     <div class="caja-summary__item">
                         <span class="material-symbols-outlined text-secondary">receipt</span>
                         <div class="flex flex-col">
-                            <span class="text-label-caps font-label-caps text-on-surface-variant">Total Pedidos</span>
+                            <span class="text-label-caps font-label-caps text-on-surface-variant">Pedidos de hoy</span>
                             <span class="text-body-md font-body-md font-bold text-on-surface">{{ $metricas['total'] }}</span>
                         </div>
                     </div>
                     <div class="caja-summary__item">
                         <span class="material-symbols-outlined text-primary">payments</span>
                         <div class="flex flex-col">
-                            <span class="text-label-caps font-label-caps text-on-surface-variant">Ventas Sesión</span>
+                            <span class="text-label-caps font-label-caps text-on-surface-variant">Ventas de hoy</span>
                             <span class="text-body-md font-body-md font-bold text-primary">S/ {{ number_format($metricas['ventas'], 2) }}</span>
                         </div>
                     </div>
@@ -172,9 +172,10 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
                         <div class="flex flex-col gap-xs">
-                            <label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider" for="codigo_pedido">N° de Pedido</label>
-                            <input id="codigo_pedido" x-model="form.codigo_pedido" type="text" required
-                                   class="w-full px-md py-sm rounded-lg border border-outline-variant bg-surface-container-lowest h-12 font-order-number text-order-number focus:outline-none focus:ring-2 focus:ring-primary">
+                            <label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider" for="codigo_pedido">N° de ticket (automático)</label>
+                            <input id="codigo_pedido" x-model="form.codigo_pedido" type="text" readonly tabindex="-1"
+                                   title="El número sube solo con cada pedido y vuelve a 1 cada día"
+                                   class="w-full px-md py-sm rounded-lg border border-outline-variant bg-surface-container h-12 font-order-number text-order-number cursor-not-allowed">
                         </div>
                         <div class="flex flex-col gap-xs">
                             <label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider" for="tipo">Tipo</label>
@@ -425,7 +426,6 @@
                 this.errors = [];
                 const payload = {
                     cliente_id: this.form.cliente_id,
-                    codigo_pedido: this.form.codigo_pedido,
                     tipo: this.form.tipo,
                     notas: this.form.notas,
                     items: this.form.items,
@@ -454,6 +454,7 @@
                         expira: new Date(body.expira).toLocaleString(),
                         total: body.total,
                     };
+                    if (body.siguiente) this.form.codigo_pedido = String(body.siguiente);
                     this.formOpen = false;
                     this.qrOpen = true;
                 } catch (e) {
@@ -474,7 +475,7 @@
             resetForm() {
                 this.qrOpen = false;
                 this.form = {
-                    codigo_pedido: String(Number(this.form.codigo_pedido) + 1),
+                    codigo_pedido: this.form.codigo_pedido,
                     tipo: 'PRESENCIAL',
                     cliente_id: null,
                     cliente_input: '',

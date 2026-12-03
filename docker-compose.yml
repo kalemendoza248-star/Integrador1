@@ -93,6 +93,20 @@ services:
           cpus: '0.5'
           memory: 128M
 
+  # Túnel HTTPS público opcional: docker compose --profile tunnel up -d cloudflared
+  # La URL https://xxxx.trycloudflare.com aparece en: docker logs UtpIntegrador-cloudflared
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: UtpIntegrador-cloudflared
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--url", "http://nginx:80"]
+    depends_on:
+      - nginx
+    networks:
+      - UtpIntegrador-network
+    profiles:
+      - tunnel
+
   mysql:
     image: mysql:8.0
     container_name: UtpIntegrador-mysql

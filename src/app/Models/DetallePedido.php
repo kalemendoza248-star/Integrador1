@@ -51,5 +51,11 @@ class DetallePedido extends Model
 	{
 		return $this->belongsTo(Pedido::class);
 	}
+
+	/** Alias de lectura: algunas vistas y la API POS usan productoDesc. */
+	public function getProductoDescAttribute(): ?string
+	{
+		return $this->attributes['detalleProducto'] ?? null;
+	}
 	// se eliminó producto(): la columna producto_id ya no existe y el modelo Producto tampoco
 }

@@ -5,16 +5,17 @@ namespace Tests\Feature;
 use App\Models\Locale;
 use App\Models\Restaurante;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class LocaleEditFormTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     public function test_edit_form_populates_restaurante_id_for_valid_submission(): void
     {
-        $user = User::factory()->create();
+        $user = User::query()->findOrFail(User::factory()->create()->id);
+        \App\Models\Trabajadore::create(['user_id' => $user->id, 'rol' => 'SUPER_ADMIN', 'puesto' => 'Admin', 'activo' => true]);
         $restaurante = Restaurante::create([
             'nombre' => 'Empresa Demo',
             'estado' => 'ACTIVO',

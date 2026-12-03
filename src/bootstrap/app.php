@@ -13,6 +13,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Confía en el proxy que está delante de nginx (Cloudflare Tunnel o la red de Docker).
+        // Se usan rangos privados en vez de una IP fija porque la subred de Docker cambia entre equipos.
+        $middleware->trustProxies(
+            at: ['127.0.0.1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'],
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO
+        );
         $middleware->web(append: [
             \App\Http\Middleware\ForcePasswordChange::class,
         ]);
@@ -24,15 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'form.access' => \App\Http\Middleware\AutorizaFormulario::class,
         ]);
         $middleware->redirectUsersTo(function (Request $request) {
-    $rol = $request->user()?->trabajador?->rol;
+            $ruta = \App\Support\InicioPorRol::ruta($request->user()?->trabajador);
 
-    return match ($rol) {
-        'CAJA' => route('caja.index'),
-        'COCINA' => route('cocina.index'),
-        'DESPACHO' => route('despacho.index'),
-        default => route('dashboard'),
-    };
-});
+            return $ruta ? route($ruta) : route('logout.forzado');
+        });
         //
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -26,12 +26,25 @@ class CocinaController extends Controller
             ->enAlcanceDe($trabajador)
             ->with(['cliente', 'detalle_pedidos'])
             ->whereIn('estado', ['REGISTRADO', 'PREPARANDO', 'LISTO'])
+            ->whereDate('fecha_operativa', '>=', today()->subDay())
             ->orderByRaw("CASE estado WHEN 'PREPARANDO' THEN 0 WHEN 'REGISTRADO' THEN 1 ELSE 2 END")
             ->orderBy('fecha_pedido')
             ->get();
 
+        // Momento en que cocina recibió cada pedido (para el cronómetro de preparación).
+        $inicios = HistorialEstado::query()
+            ->whereIn('pedido_id', $pedidos->pluck('id'))
+            ->where('estado_nuevo', 'PREPARANDO')
+            ->orderBy('fecha_cambio')
+            ->get(['pedido_id', 'fecha_cambio'])
+            ->groupBy('pedido_id');
+        foreach ($pedidos as $pedido) {
+            $pedido->fecha_preparacion = $inicios->get($pedido->id)?->first()?->fecha_cambio;
+        }
+
         return view('cocina.index', [
-            'preparacion' => $pedidos->whereIn('estado', ['REGISTRADO', 'PREPARANDO']),
+            'nuevos' => $pedidos->where('estado', 'REGISTRADO'),
+            'preparando' => $pedidos->where('estado', 'PREPARANDO'),
             'listos' => $pedidos->where('estado', 'LISTO'),
             'trabajador' => $trabajador,
         ]);
@@ -79,6 +92,8 @@ class CocinaController extends Controller
             ]);
         });
 
-        return to_route('cocina.index')->with('status', "Pedido actualizado a {$data['estado']}.");
+        $mensaje = $data['estado'] === 'PREPARANDO' ? 'Pedido recibido: ya está en preparación.' : 'Pedido listo: despacho ya puede avisar al cliente.';
+
+        return to_route('cocina.index')->with('status', $mensaje);
     }
 }

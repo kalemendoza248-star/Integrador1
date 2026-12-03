@@ -73,4 +73,14 @@ class Locale extends Model
 	{
 		return $this->hasMany(Trabajadore::class, 'local_id');
 	}
+
+	/** Todo local nuevo recibe un código legible si no se le escribió uno. */
+	protected static function booted(): void
+	{
+		static::created(function (Locale $local) {
+			if (blank($local->codigo)) {
+				$local->forceFill(['codigo' => 'LOC-' . str_pad((string) $local->id, 3, '0', STR_PAD_LEFT)])->saveQuietly();
+			}
+		});
+	}
 }

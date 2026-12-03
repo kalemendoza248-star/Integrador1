@@ -28,11 +28,19 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if ($request->user()->trabajador?->rol === 'CAJA') return redirect()->route('caja.index');
-        if ($request->user()->trabajador?->rol === 'COCINA') return redirect()->route('cocina.index');
-        if ($request->user()->trabajador?->rol === 'DESPACHO') return redirect()->route('despacho.index');
+        $trabajador = $request->user()->trabajador;
+        $ruta = \App\Support\InicioPorRol::ruta($trabajador);
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // Usuarios sin trabajador activo o de integración (POS) no tienen pantalla web.
+        if (! $trabajador || ! $trabajador->activo || $ruta === null) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors(['email' => 'Este usuario no tiene acceso a la aplicación web. Consulta con tu administrador.']);
+        }
+
+        return redirect()->intended(route($ruta, absolute: false));
     }
 
     /**

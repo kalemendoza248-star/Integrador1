@@ -47,26 +47,43 @@ class AppLayout extends Component
         }
 
         $user = Auth::user();
-
-        if (self::isSuperAdmin($user)) {
-            return Formulario::query()->orderBy('formulario')->get();
-        }
-
         $trabajador = self::resolveTrabajador();
 
-        if (! $trabajador) {
+        if (self::isSuperAdmin($user)) {
+            $items = Formulario::query()->orderBy('formulario')->get();
+        } elseif (! $trabajador) {
             return collect();
+        } else {
+            $items = Formulario::query()
+                ->whereIn('id', function ($query) use ($trabajador) {
+                    $query->select('pf.formulario_id')
+                        ->from('perfilesFormularios as pf')
+                        ->join('perfilAccesos as pa', 'pf.perfilAcceso_id', '=', 'pa.id')
+                        ->where('pa.perfil', $trabajador->rol);
+                })
+                ->orderBy('formulario')
+                ->get();
         }
 
-        return Formulario::query()
-            ->whereIn('id', function ($query) use ($trabajador) {
-                $query->select('pf.formulario_id')
-                    ->from('perfilesFormularios as pf')
-                    ->join('perfilAccesos as pa', 'pf.perfilAcceso_id', '=', 'pa.id')
-                    ->where('pa.perfil', $trabajador->rol);
-            })
-            ->orderBy('formulario')
-            ->get();
+        return self::aplicarMenuReducido($items, $trabajador?->rol);
+    }
+
+    /** Los perfiles de gestión ven solo los formularios definidos en config/menu.php. */
+    private static function aplicarMenuReducido(\Illuminate\Support\Collection $items, ?string $rol): \Illuminate\Support\Collection
+    {
+        $rol = strtoupper((string) $rol);
+
+        if (! in_array($rol, config('menu.perfiles_gestion', []), true)) {
+            return $items;
+        }
+
+        $ocultos = array_merge(config('menu.ocultos_gestion', []), config('menu.ocultos_por_rol.' . $rol, []));
+        $orden = config('menu.orden', []);
+
+        return $items
+            ->reject(fn($item) => in_array($item->formulario, $ocultos, true))
+            ->sortBy(fn($item) => ($posicion = array_search($item->formulario, $orden, true)) === false ? 999 : $posicion)
+            ->values();
     }
 
     public static function resolveMenuUrl(?string $controller, ?string $label): string
